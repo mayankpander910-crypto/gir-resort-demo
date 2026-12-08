@@ -276,15 +276,6 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <!-- ══════════ RETREAT IMAGE ORBIT ══════════ -->
-    <!-- <section class="overflow-hidden bg-[#f7f5f0] py-20 md:py-28">
-      <div class="container-luxe text-center">
-        <p class="eyebrow">The Retreat</p>
-        <RevealText as="h2" class="heading-lg mx-auto mt-5 max-w-3xl text-forest" text="A closer look at life in Gir" />
-      </div>
-      <RoomImageOrbit class="mt-10 md:mt-14" />
-    </section> -->
-
     <!-- ══════════ EXPERIENCES TEASER ══════════ -->
     <section class="py-28 md:py-36">
       <div class="container-luxe grid items-center gap-16 lg:grid-cols-2">
