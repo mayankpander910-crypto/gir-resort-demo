@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: auto; }
+  body {
+    @apply bg-ivory text-charcoal font-sans antialiased;
+    overflow-x: hidden;
+  }
+  ::selection { @apply bg-gold text-ivory; }
+  h1, h2, h3, h4 { @apply font-serif font-light; }
+}
+
+@layer components {
+  .container-luxe { @apply mx-auto w-full max-w-[1400px] px-6 md:px-10 lg:px-16; }
+  .eyebrow { @apply text-[11px] uppercase tracking-luxe text-gold font-medium; }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-forest px-8 py-4 text-[12px] uppercase tracking-[0.18em] text-ivory transition-all duration-500 hover:bg-forest-mid hover:shadow-xl;
+  }
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-forest/30 px-8 py-4 text-[12px] uppercase tracking-[0.18em] text-forest transition-all duration-500 hover:border-forest hover:bg-forest hover:text-ivory;
+  }
+  .btn-light {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-ivory/40 px-8 py-4 text-[12px] uppercase tracking-[0.18em] text-ivory transition-all duration-500 hover:bg-ivory hover:text-forest;
+  }
+  .heading-xl { @apply text-[clamp(2.75rem,7vw,6.5rem)] leading-[0.95] tracking-[-0.02em]; }
+  .heading-lg { @apply text-[clamp(2.25rem,4.5vw,4.25rem)] leading-[1.02] tracking-[-0.015em]; }
+  .heading-md { @apply text-[clamp(1.75rem,3vw,2.75rem)] leading-[1.1]; }
+  .body-lg { @apply text-[17px] leading-relaxed text-charcoal/80 font-light; }
+  .divider-gold { @apply h-px w-16 bg-gold; }
+}
+
+/* Hide scrollbar for horizontal rails */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Reduced motion: kill transitions and scroll effects */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

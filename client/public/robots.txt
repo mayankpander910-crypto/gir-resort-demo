@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /booking/manage
+Sitemap: https://girretreat.example/sitemap.xml

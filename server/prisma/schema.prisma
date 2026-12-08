@@ -1,0 +1,407 @@
+// Gir National Park Hotel — Prisma schema (PostgreSQL)
+// Money is stored as integer paise (minor units). Never use floats for money.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleName {
+  SUPER_ADMIN
+  ADMIN
+  STAFF
+  GUEST
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentType {
+  ADVANCE
+  FULL
+  BALANCE
+}
+
+enum EnquiryStatus {
+  NEW
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum EnquiryType {
+  CONTACT
+  BOOKING
+  EVENTS
+  OTHER
+}
+
+enum RoomStatus {
+  ACTIVE
+  MAINTENANCE
+  BLOCKED
+}
+
+enum HoldStatus {
+  ACTIVE
+  EXPIRED
+  CONSUMED
+  RELEASED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  phone        String?
+  isActive     Boolean  @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  roles        UserRole[]
+  refreshTokens RefreshToken[]
+  bookings     Booking[]
+  auditLogs    AuditLog[] @relation("AuditActor")
+
+  @@index([email])
+}
+
+model Role {
+  id    String   @id @default(cuid())
+  name  RoleName @unique
+  users UserRole[]
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Admin {
+  id        String   @id @default(cuid())
+  userId    String?  @unique
+  displayName String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Kept as a first-class model per spec; linked to User when admin accounts exist.
+model RoomCategory {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  name          String
+  description   String
+  maxOccupancy  Int
+  bedConfig     String
+  sizeSqft      Int?
+  basePricePaise Int
+  amenities     RoomAmenity[]
+  rooms         Room[]
+  seasonalPricing SeasonalPricing[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([slug])
+}
+
+model Room {
+  id          String       @id @default(cuid())
+  categoryId  String
+  category    RoomCategory @relation(fields: [categoryId], references: [id])
+  name        String
+  status      RoomStatus   @default(ACTIVE)
+  images      RoomImage[]
+  inventory   RoomInventory[]
+  bookingRooms BookingRoom[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([categoryId, status])
+}
+
+model RoomImage {
+  id        String @id @default(cuid())
+  roomId    String
+  room      Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  sortOrder Int    @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Amenity {
+  id        String        @id @default(cuid())
+  name      String        @unique
+  icon      String?
+  rooms     RoomAmenity[]
+  createdAt DateTime      @default(now())
+}
+
+model RoomAmenity {
+  roomCategoryId String
+  amenityId      String
+  roomCategory   RoomCategory @relation(fields: [roomCategoryId], references: [id], onDelete: Cascade)
+  amenity        Amenity      @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@id([roomCategoryId, amenityId])
+}
+
+model SeasonalPricing {
+  id             String       @id @default(cuid())
+  categoryId     String
+  category       RoomCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  startDate      DateTime
+  endDate        DateTime
+  pricePaise     Int
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([categoryId, startDate, endDate])
+}
+
+// One row per room per night. available = total - booked - held (held via BookingHold).
+model RoomInventory {
+  id        String   @id @default(cuid())
+  roomId    String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  total     Int      @default(1)
+  booked    Int      @default(0)
+  held      Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([roomId, date])
+  @@index([date])
+}
+
+model BookingHold {
+  id        String     @id @default(cuid())
+  roomId    String
+  checkIn   DateTime   @db.Date
+  checkOut  DateTime   @db.Date
+  status    HoldStatus @default(ACTIVE)
+  expiresAt DateTime
+  bookingId String?    @unique
+  booking   Booking?   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@index([roomId, status, expiresAt])
+}
+
+model Guest {
+  id        String   @id @default(cuid())
+  fullName  String
+  email     String
+  phone     String
+  bookings  Booking[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email])
+}
+
+model Booking {
+  id                String        @id @default(cuid())
+  reference         String        @unique
+  userId            String?
+  user              User?         @relation(fields: [userId], references: [id])
+  guestId           String
+  guest             Guest         @relation(fields: [guestId], references: [id])
+  checkIn           DateTime      @db.Date
+  checkOut          DateTime      @db.Date
+  adults            Int
+  children          Int           @default(0)
+  roomsCount        Int           @default(1)
+  status            BookingStatus @default(PENDING_PAYMENT)
+  totalPaise        Int
+  taxPaise          Int           @default(0)
+  advancePaise      Int           @default(0)
+  paidPaise         Int           @default(0)
+  specialRequests   String?
+  cancelledAt       DateTime?
+  cancellationReason String?
+  hold              BookingHold?
+  rooms             BookingRoom[]
+  payments          Payment[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([status, checkIn])
+  @@index([guestId])
+}
+
+model BookingRoom {
+  id         String  @id @default(cuid())
+  bookingId  String
+  booking    Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  roomId     String
+  room       Room    @relation(fields: [roomId], references: [id])
+  nights     Int
+  pricePaise Int
+
+  @@index([bookingId])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  bookingId         String
+  booking           Booking       @relation(fields: [bookingId], references: [id])
+  type              PaymentType
+  amountPaise       Int
+  status            PaymentStatus @default(CREATED)
+  razorpayOrderId   String?       @unique
+  razorpayPaymentId String?       @unique
+  razorpaySignature String?
+  idempotencyKey    String?       @unique
+  failureReason     String?
+  refunds           Refund[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([bookingId, status])
+}
+
+model Refund {
+  id        String   @id @default(cuid())
+  paymentId String
+  payment   Payment  @relation(fields: [paymentId], references: [id])
+  amountPaise Int
+  reason    String?
+  razorpayRefundId String? @unique
+  status    String   @default("PENDING")
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@index([paymentId])
+}
+
+model Enquiry {
+  id            String       @id @default(cuid())
+  reference     String       @unique
+  type          EnquiryType  @default(CONTACT)
+  name          String
+  email         String
+  phone         String?
+  subject       String?
+  message       String
+  status        EnquiryStatus @default(NEW)
+  assignedTo    String?
+  internalNotes String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  enquiryId String?
+  name      String
+  email     String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  guestName String
+  location  String?
+  rating    Int
+  text      String
+  photoUrl  String?
+  isPublished Boolean @default(true)
+  sortOrder Int     @default(0)
+  createdAt DateTime @default(now())
+}
+
+model GalleryCategory {
+  id     String   @id @default(cuid())
+  name   String   @unique
+  slug   String   @unique
+  images Gallery[]
+}
+
+model Gallery {
+  id         String            @id @default(cuid())
+  categoryId String?
+  category   GalleryCategory?  @relation(fields: [categoryId], references: [id])
+  url        String
+  alt        String?
+  caption    String?
+  sortOrder  Int               @default(0)
+  createdAt  DateTime          @default(now())
+
+  @@index([categoryId])
+}
+
+model HotelSettings {
+  id              String   @id @default(cuid())
+  key             String   @unique
+  value           String
+  updatedAt       DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  channel   String   // email | sms | internal
+  recipient String
+  subject   String?
+  body      String
+  status    String   @default("QUEUED")
+  sentAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([status])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation("AuditActor", fields: [actorId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  metadata  String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}
