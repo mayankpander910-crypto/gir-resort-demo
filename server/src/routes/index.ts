@@ -14,6 +14,8 @@ import * as bookings from '../controllers/bookingController';
 import * as payments from '../controllers/paymentController';
 import * as enquiries from '../controllers/enquiryController';
 import * as content from '../controllers/contentController';
+import { env } from '../config/env';
+import { expireStaleHolds } from '../services/bookingService';
 
 const router = Router();
 const adminOnly = [requireAuth, requireRole('SUPER_ADMIN', 'ADMIN', 'STAFF')];
@@ -51,6 +53,18 @@ router.post('/enquiries', enquiryLimiter, validate(createEnquirySchema), enquiri
 // Gallery / testimonials (public read)
 router.get('/gallery', content.listGallery);
 router.get('/testimonials', content.listTestimonials);
+
+router.get('/internal/expire-holds', async (req, res, next) => {
+  if (!env.cronSecret || req.get('authorization') !== `Bearer ${env.cronSecret}`) {
+    return res.status(401).json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Unauthorized' } });
+  }
+  try {
+    const expired = await expireStaleHolds();
+    return res.json({ success: true, data: { expired } });
+  } catch (error) {
+    return next(error);
+  }
+});
 
 // Admin
 router.post('/admin/rooms', ...adminOnly, validate(roomUpsertSchema), rooms.createRoom);

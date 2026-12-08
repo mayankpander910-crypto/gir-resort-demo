@@ -1,6 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import crypto from 'crypto';
+vi.mock('../src/config/db', () => ({ prisma: {} }));
 import { verifySignature, verifyWebhookSignature } from '../src/services/paymentService';
+import { env } from '../src/config/env';
 
 describe('payment signature verification (HMAC-SHA256)', () => {
   const secret = 'test_secret_value_for_unit_tests';
@@ -25,5 +27,24 @@ describe('payment signature verification (HMAC-SHA256)', () => {
 
   it('verifies webhook signatures when no secret set (dev) and rejects wrong length in general', () => {
     expect(verifyWebhookSignature('{"a":1}', 'anything')).toBe(true); // dev: no webhook secret
+  });
+
+  it('rejects development signature fallbacks in production', () => {
+    const previous = {
+      isProd: env.isProd,
+      keySecret: env.razorpayKeySecret,
+      webhookSecret: env.razorpayWebhookSecret,
+    };
+    env.isProd = true;
+    env.razorpayKeySecret = '';
+    env.razorpayWebhookSecret = '';
+    try {
+      expect(verifySignature('order_1', 'pay_1', 'test-signature')).toBe(false);
+      expect(verifyWebhookSignature('{"a":1}', 'anything')).toBe(false);
+    } finally {
+      env.isProd = previous.isProd;
+      env.razorpayKeySecret = previous.keySecret;
+      env.razorpayWebhookSecret = previous.webhookSecret;
+    }
   });
 });

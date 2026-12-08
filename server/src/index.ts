@@ -40,14 +40,16 @@ app.use(express.json({
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Uploaded files: serve with safe headers, never as executable content
-const uploadsDir = path.resolve(process.cwd(), 'uploads');
-fs.mkdirSync(uploadsDir, { recursive: true });
-app.use('/uploads', express.static(uploadsDir, {
-  setHeaders: (res, filePath) => {
-    if (/\.(html|js|svg|php)$/i.test(filePath)) res.setHeader('Content-Disposition', 'attachment');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-  },
-}));
+if (env.storageDriver === 'local') {
+  const uploadsDir = path.resolve(process.cwd(), 'uploads');
+  fs.mkdirSync(uploadsDir, { recursive: true });
+  app.use('/uploads', express.static(uploadsDir, {
+    setHeaders: (res, filePath) => {
+      if (/\.(html|js|svg|php)$/i.test(filePath)) res.setHeader('Content-Disposition', 'attachment');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
+  }));
+}
 
 app.get('/health', (_req, res) => res.json({ success: true, data: { status: 'ok', time: new Date().toISOString() } }));
 app.use('/api/v1', apiLimiter, router);

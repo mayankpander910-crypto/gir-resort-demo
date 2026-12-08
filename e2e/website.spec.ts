@@ -110,7 +110,7 @@ test.describe('public website', () => {
     const pins = accommodation.locator('iframe');
     await expect(pins).toHaveCount(3);
     await expect(pins.nth(0)).toHaveAttribute('src', 'https://assets.pinterest.com/ext/embed.html?id=91057223713102048');
-    await expect(pins.nth(1)).toHaveAttribute('src', 'https://assets.pinterest.com/ext/embed.html?id=1083608360360325213');
+    await expect(pins.nth(1)).toHaveAttribute('src', 'https://assets.pinterest.com/ext/embed.html?id=690598924139417234');
     await expect(pins.nth(2)).toHaveAttribute('src', 'https://assets.pinterest.com/ext/embed.html?id=779474648059918245');
   });
 

@@ -45,13 +45,13 @@ export async function createPaymentOrder(bookingId: string, payType: 'ADVANCE' |
 }
 
 export function verifySignature(orderId: string, paymentId: string, signature: string): boolean {
-  if (!env.razorpayKeySecret) return signature === 'test-signature'; // dev only
+  if (!env.razorpayKeySecret) return !env.isProd && signature === 'test-signature';
   const expected = crypto.createHmac('sha256', env.razorpayKeySecret).update(`${orderId}|${paymentId}`).digest('hex');
   try { return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature)); } catch { return false; }
 }
 
 export function verifyWebhookSignature(rawBody: string, signature: string): boolean {
-  if (!env.razorpayWebhookSecret) return true; // dev only — never in prod
+  if (!env.razorpayWebhookSecret) return !env.isProd;
   const expected = crypto.createHmac('sha256', env.razorpayWebhookSecret).update(rawBody).digest('hex');
   try { return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature)); } catch { return false; }
 }

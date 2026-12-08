@@ -218,17 +218,17 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="relative">
-          <div className="w-full aspect-[4/5] overflow-hidden">
-  <iframe
-    src="https://assets.pinterest.com/ext/embed.html?id=1098456165379196797"
-    className="w-full h-full"
-    frameBorder="0"
-    scrolling="no"
-    title="Pinterest Embed"
-    loading="lazy"
-    allowFullScreen
-  />
-</div>
+          <div class="aspect-[4/5] w-full overflow-hidden">
+            <iframe
+              src="https://assets.pinterest.com/ext/embed.html?id=787496684877744298"
+              class="h-full w-full"
+              frameborder="0"
+              scrolling="no"
+              title="Gir forest safari inspiration on Pinterest"
+              loading="lazy"
+              allowfullscreen
+            />
+          </div>
           <div class="absolute -bottom-8 -left-4 hidden rounded-2xl bg-forest p-7 text-ivory shadow-2xl md:block lg:-left-10">
             <p class="font-serif text-4xl text-gold-light">Est.</p>
             <p class="mt-1 text-xs uppercase tracking-luxe text-ivory/70">A placeholder year —<br />replace with the hotel's founding</p>
@@ -277,13 +277,13 @@ onBeforeUnmount(() => {
     </section>
 
     <!-- ══════════ RETREAT IMAGE ORBIT ══════════ -->
-    <!-- <section class="overflow-hidden bg-[#f7f5f0] py-20 md:py-28">
+    <section class="overflow-hidden bg-[#f7f5f0] py-20 md:py-28">
       <div class="container-luxe text-center">
         <p class="eyebrow">The Retreat</p>
         <RevealText as="h2" class="heading-lg mx-auto mt-5 max-w-3xl text-forest" text="A closer look at life in Gir" />
       </div>
       <RoomImageOrbit class="mt-10 md:mt-14" />
-    </section> -->
+    </section>
 
     <!-- ══════════ EXPERIENCES TEASER ══════════ -->
     <section class="py-28 md:py-36">

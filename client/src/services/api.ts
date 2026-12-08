@@ -36,7 +36,7 @@ api.interceptors.response.use(
 
 async function refreshAccessToken(): Promise<string | null> {
   try {
-    const res = await axios.post('/api/v1/auth/refresh', {}, { withCredentials: true });
+    const res = await api.post('/auth/refresh', {}, { withCredentials: true });
     const token = res.data?.data?.accessToken as string;
     if (token) {
       localStorage.setItem('accessToken', token);
